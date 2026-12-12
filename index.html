@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Jiggle Band</title>
+<style>
+:root{
+  --ink:#2B2118; --coral:#FF6B5E; --sunny:#FFC93C; --mint:#35C99E;
+  --sky:#5EB1FF; --lilac:#B79CFF; --pink:#FF9EC7; --cream:#FFF6E9; --white:#FFFFFF;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%; margin:0; overscroll-behavior:none;}
+body{
+  font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background-color:var(--cream);
+  background-image:radial-gradient(rgba(43,33,24,.09) 1.6px, transparent 1.7px);
+  background-size:26px 26px;
+  color:var(--ink);
+  display:flex; flex-direction:column;
+  height:100dvh; min-height:100dvh;
+  touch-action:none; user-select:none; -webkit-user-select:none;
+  overflow:hidden; position:fixed; inset:0; width:100%;
+}
+header{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding:10px 18px 2px 18px; gap:12px;
+}
+h1{font-size:clamp(18px,2.6vw,26px); margin:0; letter-spacing:.02em; font-weight:800;}
+main{
+  flex:1 1 auto; min-height:0;
+  display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,1fr);
+  gap:14px; padding:10px 16px 12px 16px;
+}
+@media (orientation:portrait), (max-aspect-ratio: 4/5){
+  main{grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,1fr); gap:12px; padding:8px 12px 10px 12px;}
+}
+.pal{
+  -webkit-appearance:none; appearance:none; border:0; margin:0; padding:8px;
+  background:var(--white); border-radius:22px; cursor:pointer;
+  box-shadow:0 12px 26px rgba(43,33,24,.12);
+  display:flex; align-items:center; justify-content:center;
+  min-width:120px; min-height:120px; min-height:0;
+  touch-action:none; position:relative; overflow:visible;
+  outline:none;
+}
+.pal:active{ /* colour flash only; the jiggle itself is the real spring, never CSS */
+  box-shadow:0 12px 26px rgba(43,33,24,.12), inset 0 0 0 4px rgba(43,33,24,.06);
+}
+.pal svg{width:100%; height:100%; max-width:300px; max-height:100%; display:block; pointer-events:none;}
+footer{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+  padding:4px 16px calc(12px + env(safe-area-inset-bottom,0px)) 16px;
+}
+#playTogether{
+  -webkit-appearance:none; appearance:none; border:4px solid var(--ink);
+  width:92px; height:72px; border-radius:999px; background:var(--sunny);
+  box-shadow:0 12px 26px rgba(43,33,24,.12), 0 5px 0 var(--ink);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  touch-action:none; outline:none; padding:0;
+}
+#playTogether.playing{background:var(--coral);}
+#playTogether:active{transform:translateY(3px); box-shadow:0 7px 20px rgba(43,33,24,.12), 0 2px 0 var(--ink);}
+#playTogether svg{width:44px; height:44px; display:block; pointer-events:none;}
+.note-burst{
+  position:fixed; z-index:50; pointer-events:none; margin:0; padding:0;
+  will-change:transform,opacity;
+}
+.note-burst svg{display:block; pointer-events:none;}
+</style>
+</head>
+<body>
+<header><h1>Jiggle Band</h1></header>
+<main id="stage">
+
+<!-- ============ DRUM PAL ============ -->
+<!-- Layers back->front: drumsticks (lag, pivot inside drum) BEHIND body; drum body; top rim/head; face on drum side; gloss -->
+<button class="pal" id="pal-drum" data-pal="drum" data-color="#FF6B5E" aria-label="Drum">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <g class="pal-main">
+    <g class="pal-lag" data-pivot="100,88">
+      <path d="M100 88 L58 34" stroke="#2B2118" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M100 88 L142 34" stroke="#2B2118" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <circle cx="55" cy="30" r="11" fill="#FFC93C" stroke="#2B2118" stroke-width="4"/>
+      <circle cx="145" cy="30" r="11" fill="#FFC93C" stroke="#2B2118" stroke-width="4"/>
+    </g>
+    <g class="pal-body">
+      <rect x="52" y="82" width="96" height="62" rx="12" fill="#FF6B5E" stroke="#2B2118" stroke-width="5"/>
+      <ellipse cx="100" cy="144" rx="48" ry="12" fill="#FF6B5E" stroke="#2B2118" stroke-width="5"/>
+      <ellipse cx="100" cy="82" rx="54" ry="17" fill="#FFC93C" stroke="#2B2118" stroke-width="5"/>
+      <ellipse cx="100" cy="82" rx="40" ry="11" fill="#FFFFFF" stroke="#2B2118" stroke-width="3"/>
+      <ellipse cx="76" cy="77" rx="12" ry="4" fill="#FFFFFF" opacity=".65" transform="rotate(-14 76 77)"/>
+      <circle cx="87" cy="111" r="4.5" fill="#2B2118"/>
+      <circle cx="113" cy="111" r="4.5" fill="#2B2118"/>
+      <path d="M93 121 Q100 128 107 121" fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="76" cy="121" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="124" cy="121" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="68" cy="96" rx="10" ry="5" fill="#FFFFFF" opacity=".5" transform="rotate(-18 68 96)"/>
+    </g>
+  </g>
+</svg>
+</button>
+
+<!-- ============ BELL PAL ============ -->
+<!-- Layers back->front: clapper (lag, pivot inside bell) BEHIND body; bell body; knob + hem band; face on bell front; gloss -->
+<button class="pal" id="pal-bell" data-pal="bell" data-color="#FFC93C" aria-label="Bell">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <g class="pal-main">
+    <g class="pal-lag" data-pivot="100,66">
+      <rect x="95" y="66" width="10" height="66" rx="5" fill="#2B2118"/>
+      <circle cx="100" cy="140" r="13" fill="#FF6B5E" stroke="#2B2118" stroke-width="4"/>
+    </g>
+    <g class="pal-body">
+      <path d="M100 42 C76 42 58 66 56 98 C55 114 52 124 46 132 L154 132 C148 124 145 114 144 98 C142 66 124 42 100 42 Z" fill="#FFC93C" stroke="#2B2118" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="46" y="124" width="108" height="16" rx="8" fill="#FF6B5E" stroke="#2B2118" stroke-width="4"/>
+      <rect x="88" y="26" width="24" height="18" rx="9" fill="#35C99E" stroke="#2B2118" stroke-width="4"/>
+      <circle cx="100" cy="26" r="7" fill="#35C99E" stroke="#2B2118" stroke-width="4"/>
+      <ellipse cx="76" cy="68" rx="13" ry="7" fill="#FFFFFF" opacity=".6" transform="rotate(-24 76 68)"/>
+      <circle cx="87" cy="96" r="4.5" fill="#2B2118"/>
+      <circle cx="113" cy="96" r="4.5" fill="#2B2118"/>
+      <path d="M93 106 Q100 113 107 106" fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="75" cy="106" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="125" cy="106" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+    </g>
+  </g>
+</svg>
+</button>
+
+<!-- ============ XYLOPHONE PAL ============ -->
+<!-- Layers back->front: mallets (lag, pivot inside board) BEHIND bars; board BEHIND bars; rainbow bars; face centred over middle bars; gloss -->
+<button class="pal" id="pal-xylophone" data-pal="xylophone" data-color="#35C99E" aria-label="Xylophone">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <g class="pal-main">
+    <g class="pal-lag" data-pivot="100,104">
+      <path d="M100 104 L46 40" stroke="#2B2118" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M100 104 L154 40" stroke="#2B2118" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <circle cx="42" cy="36" r="11" fill="#FF6B5E" stroke="#2B2118" stroke-width="4"/>
+      <circle cx="158" cy="36" r="11" fill="#FF6B5E" stroke="#2B2118" stroke-width="4"/>
+    </g>
+    <g class="pal-body">
+      <rect x="32" y="54" width="136" height="108" rx="18" fill="#35C99E" stroke="#2B2118" stroke-width="5"/>
+      <rect x="46" y="64" width="108" height="12" rx="6" fill="#FF6B5E" stroke="#2B2118" stroke-width="3.5"/>
+      <rect x="46" y="79" width="108" height="12" rx="6" fill="#FFC93C" stroke="#2B2118" stroke-width="3.5"/>
+      <rect x="46" y="94" width="108" height="12" rx="6" fill="#35C99E" stroke="#2B2118" stroke-width="3.5"/>
+      <rect x="46" y="109" width="108" height="12" rx="6" fill="#5EB1FF" stroke="#2B2118" stroke-width="3.5"/>
+      <rect x="46" y="124" width="108" height="12" rx="6" fill="#B79CFF" stroke="#2B2118" stroke-width="3.5"/>
+      <rect x="46" y="139" width="108" height="12" rx="6" fill="#FF9EC7" stroke="#2B2118" stroke-width="3.5"/>
+      <circle cx="56" cy="70" r="2.6" fill="#2B2118"/><circle cx="144" cy="70" r="2.6" fill="#2B2118"/>
+      <circle cx="56" cy="85" r="2.6" fill="#2B2118"/><circle cx="144" cy="85" r="2.6" fill="#2B2118"/>
+      <circle cx="56" cy="100" r="2.6" fill="#2B2118"/><circle cx="144" cy="100" r="2.6" fill="#2B2118"/>
+      <circle cx="56" cy="115" r="2.6" fill="#2B2118"/><circle cx="144" cy="115" r="2.6" fill="#2B2118"/>
+      <circle cx="56" cy="130" r="2.6" fill="#2B2118"/><circle cx="144" cy="130" r="2.6" fill="#2B2118"/>
+      <circle cx="87" cy="102" r="4.5" fill="#2B2118"/>
+      <circle cx="113" cy="102" r="4.5" fill="#2B2118"/>
+      <path d="M93 112 Q100 119 107 112" fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="75" cy="112" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="125" cy="112" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="56" cy="68" rx="11" ry="5" fill="#FFFFFF" opacity=".5" transform="rotate(-16 56 68)"/>
+    </g>
+  </g>
+</svg>
+</button>
+
+<!-- ============ MARACA PAL ============ -->
+<!-- Layers back->front: handle BEHIND gourd (lag group, pivot inside gourd); gourd body; top cap (lag, overlaps body) BEHIND face; face on gourd; gloss -->
+<button class="pal" id="pal-maraca" data-pal="maraca" data-color="#FF9EC7" aria-label="Maraca">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <g class="pal-main">
+    <g class="pal-lag" data-pivot="100,116">
+      <rect x="86" y="104" width="28" height="68" rx="13" fill="#FFC93C" stroke="#2B2118" stroke-width="5"/>
+      <circle cx="100" cy="176" r="10" fill="#FF6B5E" stroke="#2B2118" stroke-width="4"/>
+    </g>
+    <g class="pal-body">
+      <ellipse cx="100" cy="86" rx="44" ry="54" fill="#FF9EC7" stroke="#2B2118" stroke-width="5"/>
+      <path d="M60 66 A44 54 0 0 1 140 66 L140 74 A44 54 0 0 0 60 74 Z" fill="#35C99E" stroke="#2B2118" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="78" cy="58" rx="12" ry="7" fill="#FFFFFF" opacity=".6" transform="rotate(-26 78 58)"/>
+      <circle cx="87" cy="94" r="4.5" fill="#2B2118"/>
+      <circle cx="113" cy="94" r="4.5" fill="#2B2118"/>
+      <path d="M93 104 Q100 111 107 104" fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="75" cy="104" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="125" cy="104" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+    </g>
+  </g>
+</svg>
+</button>
+
+<!-- ============ PIANO PAL ============ -->
+<!-- Layers back->front: feet BEHIND body; piano body; keybed (lag, pivot inside body) at FRONT-bottom overlapping body; face on upper body; gloss -->
+<button class="pal" id="pal-piano" data-pal="piano" data-color="#5EB1FF" aria-label="Piano">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <g class="pal-main">
+    <g class="pal-lag" data-pivot="100,122">
+      <rect x="52" y="150" width="16" height="20" rx="6" fill="#2B2118"/>
+      <rect x="132" y="150" width="16" height="20" rx="6" fill="#2B2118"/>
+    </g>
+    <g class="pal-body">
+      <rect x="40" y="58" width="120" height="98" rx="20" fill="#5EB1FF" stroke="#2B2118" stroke-width="5"/>
+      <ellipse cx="64" cy="78" rx="13" ry="7" fill="#FFFFFF" opacity=".6" transform="rotate(-22 64 78)"/>
+      <circle cx="87" cy="90" r="4.5" fill="#2B2118"/>
+      <circle cx="113" cy="90" r="4.5" fill="#2B2118"/>
+      <path d="M93 100 Q100 107 107 100" fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="75" cy="100" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="125" cy="100" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <g class="pal-keys">
+        <rect x="50" y="118" width="100" height="30" rx="10" fill="#FFFFFF" stroke="#2B2118" stroke-width="4"/>
+        <rect x="62" y="118" width="9" height="19" rx="3" fill="#2B2118"/>
+        <rect x="82" y="118" width="9" height="19" rx="3" fill="#2B2118"/>
+        <rect x="102" y="118" width="9" height="19" rx="3" fill="#2B2118"/>
+        <rect x="122" y="118" width="9" height="19" rx="3" fill="#2B2118"/>
+        <path d="M58 142 L58 138 M76 142 L76 138 M96 142 L96 138 M116 142 L116 138 M136 142 L136 138" stroke="#2B2118" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+</svg>
+</button>
+
+<!-- ============ TRUMPET PAL ============ -->
+<!-- Layers back->front: mouthpiece + lead tube BEHIND body; central oval body; valves (lag, pivot inside body) on top, overlapping body; bell flare FRONT right of face; face centred on oval; gloss -->
+<button class="pal" id="pal-trumpet" data-pal="trumpet" data-color="#B79CFF" aria-label="Trumpet">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <g class="pal-main">
+    <g class="pal-lag" data-pivot="92,88">
+      <rect x="62" y="56" width="16" height="36" rx="7" fill="#FFC93C" stroke="#2B2118" stroke-width="4"/>
+      <rect x="84" y="50" width="16" height="42" rx="7" fill="#FF6B5E" stroke="#2B2118" stroke-width="4"/>
+      <rect x="106" y="56" width="16" height="36" rx="7" fill="#FFC93C" stroke="#2B2118" stroke-width="4"/>
+      <circle cx="70" cy="54" r="6" fill="#FFFFFF" stroke="#2B2118" stroke-width="3"/>
+      <circle cx="92" cy="48" r="6" fill="#FFFFFF" stroke="#2B2118" stroke-width="3"/>
+      <circle cx="114" cy="54" r="6" fill="#FFFFFF" stroke="#2B2118" stroke-width="3"/>
+    </g>
+    <g class="pal-body">
+      <rect x="14" y="102" width="46" height="14" rx="7" fill="#B79CFF" stroke="#2B2118" stroke-width="4"/>
+      <ellipse cx="20" cy="109" rx="7" ry="10" fill="#FFC93C" stroke="#2B2118" stroke-width="4"/>
+      <path d="M52 128 L128 128 L124 142 L56 142 Z" fill="#B79CFF" stroke="#2B2118" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="92" cy="112" rx="52" ry="40" fill="#B79CFF" stroke="#2B2118" stroke-width="5"/>
+      <path d="M136 88 L168 70 L168 154 L136 136 Z" fill="#FFC93C" stroke="#2B2118" stroke-width="5" stroke-linejoin="round"/>
+      <ellipse cx="168" cy="112" rx="10" ry="42" fill="#FF6B5E" stroke="#2B2118" stroke-width="5"/>
+      <ellipse cx="72" cy="90" rx="13" ry="7" fill="#FFFFFF" opacity=".55" transform="rotate(-22 72 90)"/>
+      <circle cx="81" cy="108" r="4.5" fill="#2B2118"/>
+      <circle cx="103" cy="108" r="4.5" fill="#2B2118"/>
+      <path d="M87 118 Q92 125 97 118" fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="69" cy="118" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+      <ellipse cx="115" cy="118" rx="7.5" ry="4.8" fill="#FF9EC7"/>
+    </g>
+  </g>
+</svg>
+</button>
+
+</main>
+<footer>
+  <button id="playTogether" aria-label="Play together">
+    <svg id="playIcon" viewBox="0 0 48 48" aria-hidden="true">
+      <path id="playShape" d="M15 10 L40 24 L15 38 Z" fill="#2B2118" stroke="#2B2118" stroke-width="3" stroke-linejoin="round"/>
+      <g id="stopShape" style="display:none">
+        <rect x="13" y="13" width="9" height="22" rx="3" fill="#2B2118"/>
+        <rect x="26" y="13" width="9" height="22" rx="3" fill="#2B2118"/>
+      </g>
+    </svg>
+  </button>
+</footer>
+<script>
+"use strict";
+/* ================= Jiggle Band =================
+   Single-file, offline. All sound synthesized with WebAudio.
+   Springs: two-spring construction per pal (primary + softer chasing lag spring),
+   integrated with substeps, velocity carried per frame, no canned easing.
+   Rest is canonical: springs snap to exact 0 and transforms are cleared.
+*/
+var VERSION = "1.0.0";
+var PAL_IDS = ["drum","bell","xylophone","maraca","piano","trumpet"];
+var PAL_COLORS = {drum:"#FF6B5E", bell:"#FFC93C", xylophone:"#35C99E", maraca:"#FF9EC7", piano:"#5EB1FF", trumpet:"#B79CFF"};
+var reducedMotion = false;
+try { reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
+
+var latencyLog = [];
+window.__latencyLog = latencyLog;
+window.__lastLatencyMs = null;
+
+/* ---------- Audio graph: master gain ~0.7 -> compressor -> destination ---------- */
+var actx = null, master = null, loopBus = null, noiseBuf = null;
+function initAudio(){
+  if (!actx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0.7;
+    var comp = actx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 6;
+    comp.attack.value = 0.003; comp.release.value = 0.18;
+    master.connect(comp); comp.connect(actx.destination);
+    var len = actx.sampleRate;
+    noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i=0;i<len;i++) d[i] = Math.random()*2-1;
+  }
+  return actx;
+}
+function ensureAudio(){
+  initAudio();
+  if (!actx) return null;
+  if (actx.state === "suspended") { var p = actx.resume(); if (p && p.catch) p.catch(function(){}); }
+  return actx;
+}
+function envGain(t, peak, attack, decayEnd){
+  var g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002), t+attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+decayEnd);
+  return g;
+}
+function playNoise(t, dest, peak, dur, filterType, freq, q){
+  var src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  var f = actx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q||0.8;
+  var g = envGain(t, peak, 0.002, dur);
+  src.connect(f); f.connect(g); g.connect(dest);
+  src.start(t, Math.random()*0.4); src.stop(t+dur+0.05);
+  return g;
+}
+function playTone(t, dest, type, f0, f1, peak, dur, attack){
+  var o = actx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1,1), t+Math.min(dur*0.6,0.14));
+  var g = envGain(t, peak, attack||0.004, dur);
+  o.connect(g); g.connect(dest);
+  o.start(t); o.stop(t+dur+0.05);
+  return g;
+}
+/* Pentatonic C major — every tap quantizes here so any mash sounds pleasant */
+var PENTA = [261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25,783.99,880.00];
+var noteIdx = {bell:5, xylophone:5, piano:0, trumpet:0};
+function nextNote(pal, base){
+  var b = (typeof base === "number") ? base : 0;
+  var i = ((noteIdx[pal]||0) + b) % 5;
+  noteIdx[pal] = ((noteIdx[pal]||0) + 1) % 10;
+  return PENTA[i];
+}
+/* ---- Layered SFX: transient + body + tail, never single beeps ---- */
+function sfxDrum(t, dest){
+  /* body: sine pitch-drop 170 -> 52 Hz in ~0.11s, 0.28s decay */
+  playTone(t, dest, "sine", 170, 52, 0.85, 0.28, 0.003);
+  playTone(t, dest, "sine", 340, 110, 0.22, 0.12, 0.003);
+  /* transient: short noise snap */
+  playNoise(t, dest, 0.5, 0.035, "bandpass", 2400, 0.7);
+  /* tail: low thump wash */
+  playNoise(t, dest, 0.18, 0.09, "lowpass", 500, 0.6);
+}
+function sfxBell(t, dest, freq){
+  /* inharmonic partials 1, 2.74, 5.43 with long decay */
+  playTone(t, dest, "sine", freq, freq, 0.42, 2.0, 0.002);
+  playTone(t, dest, "sine", freq*2.74, freq*2.74, 0.20, 1.1, 0.002);
+  playTone(t, dest, "sine", freq*5.43, freq*5.43, 0.09, 0.5, 0.002);
+  /* transient strike click */
+  playNoise(t, dest, 0.22, 0.02, "highpass", 4000, 0.7);
+}
+function sfxXylo(t, dest, freq){
+  /* body: sine fundamental + bright 4th harmonic overtone, short decay */
+  playTone(t, dest, "sine", freq, freq, 0.60, 0.55, 0.002);
+  playTone(t, dest, "sine", freq*4, freq*4, 0.18, 0.16, 0.002);
+  playTone(t, dest, "triangle", freq*2, freq*2, 0.14, 0.22, 0.002);
+  /* transient: mallet tick */
+  playNoise(t, dest, 0.30, 0.025, "bandpass", 3200, 1.0);
+}
+function sfxMaraca(t, dest){
+  /* double-shake filtered noise bursts, bandpass, very short */
+  var g1 = playNoise(t, dest, 0.55, 0.07, "bandpass", 3800, 0.9);
+  g1.gain.cancelScheduledValues(t+0.07);
+  playNoise(t+0.075, dest, 0.40, 0.06, "bandpass", 3400, 0.9);
+}
+function sfxPiano(t, dest, freq){
+  /* body: triangle + sine fused note, warm decay */
+  playTone(t, dest, "triangle", freq, freq, 0.55, 1.1, 0.004);
+  playTone(t, dest, "sine", freq, freq, 0.35, 1.0, 0.004);
+  playTone(t, dest, "sine", freq*2, freq*2, 0.12, 0.45, 0.004);
+  /* transient: hammer thock */
+  playNoise(t, dest, 0.20, 0.03, "lowpass", 1200, 0.7);
+}
+function sfxTrumpet(t, dest, freq){
+  /* brassy body: sawtooth through lowpass, vibrato after attack */
+  var o = actx.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(freq, t);
+  var lfo = actx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 5.2;
+  var lfoG = actx.createGain(); lfoG.gain.setValueAtTime(0, t);
+  lfoG.gain.setValueAtTime(0, t+0.07);
+  lfoG.gain.linearRampToValueAtTime(freq*0.012, t+0.22);
+  lfo.connect(lfoG); lfoG.connect(o.frequency);
+  var f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1500; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(900, t);
+  f.frequency.exponentialRampToValueAtTime(1700, t+0.06);
+  f.frequency.exponentialRampToValueAtTime(1200, t+0.35);
+  var g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.34, t+0.035);
+  g.gain.setValueAtTime(0.34, t+0.16);
+  g.gain.exponentialRampToValueAtTime(0.26, t+0.30);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+0.52);
+  o.connect(f); f.connect(g); g.connect(dest);
+  o.start(t); o.stop(t+0.6); lfo.start(t); lfo.stop(t+0.6);
+  /* sub sine weight + breath transient */
+  playTone(t, dest, "sine", freq, freq, 0.16, 0.42, 0.03);
+  playNoise(t, dest, 0.10, 0.04, "bandpass", 2200, 0.8);
+}
+function playPalSound(palId, t, dest, opt){
+  dest = dest || master; opt = opt || {};
+  if (palId==="drum") sfxDrum(t, dest);
+  else if (palId==="bell") sfxBell(t, dest, opt.freq || nextNote("bell", opt.stepIdx));
+  else if (palId==="xylophone") sfxXylo(t, dest, opt.freq || PENTA[opt.barIdx!=null?opt.barIdx:5]);
+  else if (palId==="maraca") sfxMaraca(t, dest);
+  else if (palId==="piano") sfxPiano(t, dest, opt.freq || nextNote("piano", opt.stepIdx));
+  else if (palId==="trumpet") sfxTrumpet(t, dest, opt.freq || nextNote("trumpet", opt.stepIdx));
+}
+
+/* ---------- Springs: primary + softer chasing lag spring, substeps ---------- */
+var AMP = reducedMotion ? 0.35 : 1;
+var LAG_DEG = {drum:16, bell:18, xylophone:13, maraca:15, piano:6, trumpet:15};
+var pals = {}; /* id -> state */
+PAL_IDS.forEach(function(id){
+  var el = document.getElementById("pal-"+id);
+  if (!el) return;
+  var mainG = el.querySelector(".pal-main");
+  var lagEls = [];
+  el.querySelectorAll(".pal-lag, .pal-keys").forEach(function(n){
+    var p = (n.getAttribute("data-pivot")||"100,100").split(",");
+    lagEls.push({node:n, px:parseFloat(p[0])||100, py:parseFloat(p[1])||100});
+  });
+  pals[id] = {
+    id:id, el:el, mainG:mainG, lagEls:lagEls,
+    p:0, pv:0, s:0, sv:0, taps:0, resting:true,
+    cx:100, cy:104
+  };
+});
+function impulse(pal, scale){
+  pal.taps++;
+  var dir = (pal.taps % 2 === 0) ? -1 : 1;
+  pal.pv += dir * 10 * AMP * (scale||1);
+  pal.resting = false;
+}
+function stepSpring(pal, dt){
+  /* 4 substeps, semi-implicit Euler, velocity carried across frames */
+  var h = dt/4, i;
+  var K1=150, C1=8.5, K2=55, C2=5.0;
+  for (i=0;i<4;i++){
+    var a1 = -K1*pal.p - C1*pal.pv;
+    pal.pv += a1*h; pal.p += pal.pv*h;
+    var a2 = -K2*(pal.s-pal.p) - C2*pal.sv;
+    pal.sv += a2*h; pal.s += pal.sv*h;
+  }
+  if (Math.abs(pal.p)<0.005 && Math.abs(pal.pv)<0.03 && Math.abs(pal.s)<0.005 && Math.abs(pal.sv)<0.03){
+    pal.p=0; pal.pv=0; pal.s=0; pal.sv=0;
+    if (!pal.resting){
+      pal.resting = true;
+      if (pal.mainG) pal.mainG.setAttribute("transform","");
+      pal.lagEls.forEach(function(L){ L.node.setAttribute("transform",""); });
+    }
+    return;
+  }
+  var rot = pal.p * 9 * AMP;
+  var sq = Math.max(-1.3, Math.min(1.3, pal.p)) * 0.055 * AMP;
+  var sx = 1+sq, sy = 1-sq; /* counter-phase squash, volume ~preserved */
+  var ty = pal.p * -4 * AMP;
+  if (pal.mainG) pal.mainG.setAttribute("transform",
+    "translate("+pal.cx+" "+(pal.cy+ty)+") rotate("+rot.toFixed(3)+") scale("+sx.toFixed(4)+" "+sy.toFixed(4)+") translate("+(-pal.cx)+" "+(-pal.cy)+")");
+  var lagRot = pal.s * (LAG_DEG[pal.id]||14) * AMP;
+  pal.lagEls.forEach(function(L){
+    L.node.setAttribute("transform","rotate("+lagRot.toFixed(3)+" "+L.px+" "+L.py+")");
+  });
+}
+/* visual queue for Play-Together: scheduled by audio clock, fired in rAF */
+var visualQueue = [];
+var lastFrameMs = performance.now();
+function frame(now){
+  var dt = Math.min((now-lastFrameMs)/1000, 1/20); lastFrameMs = now;
+  if (actx){
+    while (visualQueue.length && visualQueue[0].time <= actx.currentTime){
+      var ev = visualQueue.shift();
+      var pal = pals[ev.pal];
+      if (pal) impulse(pal, ev.scale||0.85);
+      var r = pal ? pal.el.getBoundingClientRect() : null;
+      spawnBurst(ev.pal, r ? r.left+r.width/2 : now, r ? r.top+r.height*0.35 : 0, false);
+    }
+  }
+  PAL_IDS.forEach(function(id){ var pal=pals[id]; if (pal && !pal.resting) stepSpring(pal, dt); });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- Note bursts: small SVG notes (not emoji) floating up & fading ---------- */
+var reducedNoteDist = reducedMotion ? 34 : 78;
+function noteSVG(color, size){
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true">'
+    + '<path d="M9 18.5a2.8 2.8 0 1 1-1.4-2.45V5l10-2v11.5a2.8 2.8 0 1 1-1.4-2.45V6.6L9 8.2v10.3z" fill="'+color+'" stroke="#2B2118" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+}
+function spawnBurst(palId, x, y, fromTap){
+  var color = PAL_COLORS[palId] || "#FFC93C";
+  var n = fromTap ? 6 : 4;
+  for (var i=0;i<n;i++){
+    var d = document.createElement("div");
+    d.className = "note-burst";
+    var size = 20 + Math.round(Math.random()*16);
+    d.innerHTML = noteSVG(color, size);
+    d.style.left = (x + (Math.random()*70-35)) + "px";
+    d.style.top = (y + (Math.random()*24-12)) + "px";
+    document.body.appendChild(d);
+    var dx = (Math.random()*90-45), dy = -(reducedNoteDist + Math.random()*36), rot = (Math.random()*50-25);
+    var anim = d.animate([
+      {transform:"translate(0,0) rotate(0deg)", opacity:1},
+      {transform:"translate("+dx+"px,"+dy+"px) rotate("+rot+"deg)", opacity:0}
+    ], {duration:650+Math.random()*350, easing:"cubic-bezier(.17,.67,.35,1)", delay:i*35});
+    anim.onfinish = (function(el){ return function(){ if (el.parentNode) el.parentNode.removeChild(el); }; })(d);
+    setTimeout((function(el){ return function(){ if (el.parentNode) el.parentNode.removeChild(el); }; })(d), 1400);
+  }
+}
+
+/* ---------- Play Together: 120 BPM, 8 s = 16 beats = 4 bars, lookahead scheduler ---------- */
+var BPM = 120, BEAT = 60/BPM, LOOP_BEATS = 16, LOOP_LEN = BEAT*LOOP_BEATS; /* 8.0 s */
+var LOOP_EVENTS = [
+  [0,"drum"],[0,"bell",7],[0,"xylophone",5],[0,"maraca"],[0,"piano",0],[0,"trumpet",0],
+  [0.5,"maraca"],
+  [1,"xylophone",6],[1,"maraca"],[1.5,"maraca"],
+  [2,"drum"],[2,"piano",2],[2,"maraca"],
+  [3,"xylophone",7],[3,"trumpet",2],[3,"maraca"],[3.5,"maraca"],
+  [4,"drum"],[4,"bell",8],[4,"xylophone",8],[4,"maraca"],[4,"piano",3],[4,"trumpet",3],
+  [5,"maraca"],[5.5,"maraca"],
+  [6,"drum"],[6,"piano",4],[6,"xylophone",6],
+  [7,"trumpet",4],[7,"maraca"],
+  [8,"drum"],[8,"bell",7],[8,"xylophone",9],[8,"maraca"],[8,"piano",5],[8,"trumpet",5],
+  [9,"xylophone",5],[9,"maraca"],[9.5,"maraca"],
+  [10,"drum"],[10,"bell",9],[10,"piano",2],
+  [11,"trumpet",2],[11,"xylophone",8],[11,"maraca"],
+  [12,"drum"],[12,"bell",9],[12,"xylophone",9],[12,"maraca"],[12,"piano",7],[12,"trumpet",7],
+  [12.5,"maraca"],
+  [13,"xylophone",6],[13,"maraca"],
+  [14,"drum"],[14,"piano",4],[14,"maraca"],[14.5,"maraca"],
+  [15,"trumpet",4],[15,"xylophone",5],[15,"bell",5]
+];
+var loopPlaying=false, loopTimer=null, loopStartTime=0, loopEventIdx=0, loopBusGain=null;
+var playBtn = document.getElementById("playTogether");
+var playShape = document.getElementById("playShape"), stopShape = document.getElementById("stopShape");
+function setPlayIcon(playing){
+  playBtn.className = playing ? "playing" : "";
+  playShape.style.display = playing ? "none" : "";
+  stopShape.style.display = playing ? "" : "none";
+}
+function schedulerTick(){
+  if (!loopPlaying || !actx) return;
+  var horizon = actx.currentTime + 0.12;
+  while (loopEventIdx < LOOP_EVENTS.length){
+    var ev = LOOP_EVENTS[loopEventIdx];
+    var t = loopStartTime + ev[0]*BEAT;
+    if (t > horizon) break;
+    var opt = {};
+    if (ev[1]==="xylophone") opt.barIdx = ev[2];
+    else if (ev[2]!=null) opt.freq = PENTA[ev[2]];
+    playPalSound(ev[1], t, loopBusGain, opt);
+    visualQueue.push({time:t, pal:ev[1], scale:0.85});
+    loopEventIdx++;
+  }
+  visualQueue.sort(function(a,b){return a.time-b.time;});
+  if (actx.currentTime >= loopStartTime + LOOP_LEN) stopLoop();
+}
+function startLoop(){
+  if (loopPlaying) return;
+  if (!ensureAudio()) return;
+  loopBusGain = actx.createGain(); loopBusGain.gain.value = 0.9; loopBusGain.connect(master);
+  loopPlaying = true; loopEventIdx = 0;
+  loopStartTime = actx.currentTime + 0.08;
+  visualQueue.length = 0;
+  setPlayIcon(true);
+  schedulerTick();
+  loopTimer = setInterval(schedulerTick, 25);
+}
+function stopLoop(){
+  if (!loopPlaying) return;
+  loopPlaying = false;
+  if (loopTimer){ clearInterval(loopTimer); loopTimer=null; }
+  visualQueue.length = 0;
+  setPlayIcon(false);
+  if (actx && loopBusGain){
+    var bus = loopBusGain; loopBusGain = null;
+    try{
+      bus.gain.cancelScheduledValues(actx.currentTime);
+      bus.gain.setTargetAtTime(0.0001, actx.currentTime, 0.015);
+      setTimeout(function(){ try{ bus.disconnect(); }catch(e){} }, 120);
+    }catch(e){}
+  }
+}
+function playTogether(){ if (loopPlaying) stopLoop(); else startLoop(); }
+
+/* ---------- Pointer handling: sound+jiggle ONLY on pointerdown, one per pointerId ---------- */
+var tapCount = 0;
+var activePointers = new Set();
+function onPalPointerDown(e){
+  var palId = this.getAttribute("data-pal");
+  var pal = pals[palId]; if (!pal) return;
+  if (activePointers.has(e.pointerId)) return;
+  activePointers.add(e.pointerId);
+  try{ this.setPointerCapture(e.pointerId); }catch(err){}
+  e.preventDefault();
+  var t0 = performance.now();
+  if (!ensureAudio()) return;
+  var t = actx.currentTime + 0.001;
+  var opt = {};
+  if (palId==="xylophone"){
+    var r = this.getBoundingClientRect();
+    var relX = r.width ? (e.clientX - r.left)/r.width : 0.5;
+    var col = Math.max(0, Math.min(5, Math.floor(relX*6)));
+    opt.barIdx = 4 + col; /* tap position x picks the pentatonic bar pitch */
+  }
+  playPalSound(palId, t, master, opt);
+  var ms = performance.now() - t0;
+  window.__lastLatencyMs = ms;
+  latencyLog.push(ms); if (latencyLog.length>200) latencyLog.shift();
+  tapCount++;
+  if (window.__jiggleBand) window.__jiggleBand.tapCount = tapCount;
+  impulse(pal, 1);
+  spawnBurst(palId, e.clientX, e.clientY, true);
+}
+function releasePointer(e){ activePointers.delete(e.pointerId); }
+PAL_IDS.forEach(function(id){
+  var el = document.getElementById("pal-"+id); if (!el) return;
+  el.addEventListener("pointerdown", onPalPointerDown, {passive:false});
+  el.addEventListener("pointerup", releasePointer, {passive:true});
+  el.addEventListener("pointercancel", releasePointer, {passive:true});
+  el.addEventListener("lostpointercapture", releasePointer, {passive:true});
+});
+var playPointers = new Set();
+playBtn.addEventListener("pointerdown", function(e){
+  if (playPointers.has(e.pointerId)) return;
+  playPointers.add(e.pointerId);
+  try{ playBtn.setPointerCapture(e.pointerId); }catch(err){}
+  e.preventDefault();
+  ensureAudio();
+  playTogether();
+}, {passive:false});
+playBtn.addEventListener("pointerup", function(e){ playPointers.delete(e.pointerId); }, {passive:true});
+playBtn.addEventListener("pointercancel", function(e){ playPointers.delete(e.pointerId); }, {passive:true});
+document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+document.addEventListener("dblclick", function(e){ e.preventDefault(); });
+
+/* Create the context at load (suspended until first gesture) so first-tap
+   latency is only resume + scheduling, not context creation. */
+try{ initAudio(); }catch(e){}
+
+/* ---------- QA surface ---------- */
+window.__jiggleBand = {
+  version: VERSION,
+  pals: PAL_IDS.slice(),
+  tapCount: 0,
+  playTogether: playTogether,
+  stopLoop: stopLoop,
+  latencyLog: latencyLog
+};
+</script>
+</body>
+</html>
